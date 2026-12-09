@@ -11,7 +11,7 @@ def configured() -> bool:
 
 def generate_sql(question: str, fallback_sql: str, error_context: str = "", dialect: str = "sqlite") -> tuple[str, str]:
     if not configured():
-        return fallback_sql, "LLM is not configured. Used the deterministic demo SQL template."
+        return fallback_sql, "LLM is disabled. Used the deterministic demo SQL template."
     endpoint = settings.llm_base_url.rstrip("/") + "/chat/completions"
     prompt = (
         f"Generate exactly one {dialect.upper()} SELECT statement for the user's question. "

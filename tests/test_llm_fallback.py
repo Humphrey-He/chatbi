@@ -55,7 +55,12 @@ def test_generate_sql_stays_deterministic_when_model_is_disabled(monkeypatch):
     monkeypatch.setattr(settings, "llm_api_key", "test-key")
     monkeypatch.setattr(settings, "llm_model", "primary-model")
 
+    def fail_if_called(*_args, **_kwargs):
+        raise AssertionError("LLM_ENABLED=false must prevent upstream HTTP calls")
+
+    monkeypatch.setattr(httpx, "post", fail_if_called)
+
     sql, source = generate_sql("count", "SELECT 2 AS value")
 
     assert sql == "SELECT 2 AS value"
-    assert "not configured" in source
+    assert "LLM is disabled" in source
