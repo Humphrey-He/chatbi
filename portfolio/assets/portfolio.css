@@ -270,32 +270,82 @@ button,textarea,select {
   color:#c2d2c8;
   letter-spacing:.1em
 }
-.strip {
-  background:#e8ebe4;
-  border-block:1px solid #dce1d9
+.impact-strip {
+  color:#f7f5ec;
+  background:radial-gradient(circle at 12% 0,rgba(106,159,111,.2),transparent 31%),linear-gradient(112deg,#12372d,#1a4b3b 58%,#12382e)
 }
-.strip-inner {
-  min-height:86px;
-  display:flex;
-  align-items:center;
-  justify-content:space-around
+.impact-grid {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  padding-block:25px 20px
 }
-.strip-inner div {
+.impact-item {
+  min-width:0;
+  padding:8px 26px 10px
+}
+.impact-item+.impact-item {
+  border-left:1px solid rgba(231,243,231,.2)
+}
+.impact-kicker {
+  margin:0;
+  color:#b9d1c1;
+  font-size:12px;
+  font-weight:600;
+  letter-spacing:.035em
+}
+.impact-value {
   display:flex;
   align-items:baseline;
-  gap:13px
+  gap:12px;
+  margin:10px 0 4px;
+  color:#fffdf5;
+  font-size:clamp(32px,3.1vw,46px);
+  font-weight:700;
+  line-height:1.12;
+  letter-spacing:-.045em;
+  white-space:nowrap
 }
-.strip-inner strong {
-  font:600 14px Georgia,serif
+.impact-value strong {
+  font:inherit
 }
-.strip-inner span {
-  font-size:11px;
-  color:#718079
+.impact-approx {
+  align-self:center;
+  margin-right:-8px;
+  color:#d4e7d3;
+  font-size:.46em;
+  font-weight:600;
+  letter-spacing:0
 }
-.strip-inner>b {
-  color:#98a59d;
-  font-size:14px;
+.impact-arrow,.impact-value strong:last-child {
+  color:#d1f27b
+}
+.impact-divider {
+  color:#9db9a5;
+  font-size:.7em;
   font-weight:400
+}
+.impact-note {
+  margin:0;
+  color:#d1ded3;
+  font-size:13px;
+  line-height:1.55
+}
+.impact-source {
+  margin:0;
+  padding:0 26px 15px;
+  color:#a9c4b1;
+  font-size:10px;
+  line-height:1.5
+}
+@media(min-width:651px) and (max-width:850px) {
+  .impact-grid {
+    grid-template-columns:repeat(2,minmax(0,1fr))
+  }
+  .impact-item:last-child {
+    grid-column:1/-1;
+    border-left:0;
+    border-top:1px solid rgba(231,243,231,.2)
+  }
 }
 .section {
   padding-top:92px;
@@ -1006,25 +1056,31 @@ details summary {
 .orbit-two {
   width:330px
 }
-.strip-inner {
-  min-height:74px;
-  justify-content:space-between;
-  gap:8px
+.impact-grid {
+  grid-template-columns:1fr;
+  padding-block:9px 12px
 }
-.strip-inner div {
-  display:block
+.impact-item {
+  padding:16px 4px
 }
-.strip-inner strong,.strip-inner span {
-  display:block
+.impact-item+.impact-item {
+  border-left:0;
+  border-top:1px solid rgba(231,243,231,.2)
 }
-.strip-inner strong {
+.impact-kicker {
   font-size:11px
 }
-.strip-inner span {
-  font-size:8px
+.impact-value {
+  gap:10px;
+  margin-block:7px 3px;
+  font-size:36px
 }
-.strip-inner>b {
-  font-size:10px
+.impact-note {
+  font-size:12px
+}
+.impact-source {
+  padding:0 4px 14px;
+  font-size:9px
 }
 .section {
   padding-block:58px
