@@ -41,7 +41,9 @@ def initialize() -> dict:
             return {"seeded": False, "reason": "synthetic seed disabled; set ALLOW_SYNTHETIC_SEED=true to opt in"}
         rows = make_orders()
         dialect = engine.dialect.name
-        statement = (pg_insert(orders) if dialect == "postgresql" else sqlite_insert(orders)).values(rows)
-        statement = statement.on_conflict_do_nothing(index_elements=["order_id"])
-        connection.execute(statement)
+        insert = pg_insert if dialect == "postgresql" else sqlite_insert
+        for start in range(0, len(rows), 50):
+            statement = insert(orders).values(rows[start:start + 50])
+            statement = statement.on_conflict_do_nothing(index_elements=["order_id"])
+            connection.execute(statement)
         return {"seeded": True, "rows": len(rows), "dataset": DATASET_VERSION}

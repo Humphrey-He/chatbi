@@ -6,14 +6,14 @@
   <meta name="theme-color" content="#f3f2ed">
   <meta name="description" content="跨境电商 ChatBI 项目展示与可交互链路讲解。">
   <title>跨境电商 ChatBI · 项目展示</title>
-  <link rel="stylesheet" href="/portfolio/assets/portfolio.css">
-  <script src="/portfolio/assets/portfolio.js" defer></script>
+  <link rel="stylesheet" href="/chatbi/assets/portfolio.css">
+  <script src="/chatbi/assets/portfolio.js" defer></script>
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="#top" aria-label="ChatBI 项目展示首页"><span class="brand-mark">C</span><span>CHATBI <small>PROJECT NOTES</small></span></a>
     <nav aria-label="页面导航"><a href="#workflow">现场体验</a><a href="#design">我做了什么</a><a href="#evidence">项目结果</a></nav>
-    <a class="live-link" href="/" aria-label="打开完整问数工作台">体验问数工具 <span aria-hidden="true">↗</span></a>
+    <a class="live-link" href="#workflow" aria-label="前往问数体验">体验问数工具 <span aria-hidden="true">↗</span></a>
   </header>
 
   <main id="top">
@@ -22,7 +22,7 @@
         <p class="eyebrow"><span class="pulse"></span> 把经营数据变成运营随手可用的答案</p>
         <h1>少等一份报表，<br><em>多找到一个原因。</em></h1>
         <p class="hero-lead">跨境运营发现物流变慢或销售波动时，可以直接用中文提问，快速看到哪些站点、渠道或商品变化最大，并查看数据依据。我负责把业务问题梳理成可运行、可核对的分析流程。</p>
-        <div class="hero-actions"><a class="button primary" href="#workflow">看一个实际问题 <span>↓</span></a><a class="text-link" href="/" target="_blank" rel="noreferrer">打开互动体验 ↗</a></div>
+        <div class="hero-actions"><a class="button primary" href="#workflow">看一个实际问题 <span>↓</span></a><a class="text-link" href="#workflow">打开互动体验 ↗</a></div>
         <div class="hero-meta"><span>项目经历 · 核心开发</span><span>2024.11 — 2025.06</span><span>本页为脱敏展示与交互讲解</span></div>
       </div>
       <div class="hero-art" aria-label="从业务问题到可核验结果的流程示意">
@@ -81,13 +81,13 @@
     <section class="section wrap" id="evidence">
       <div class="section-heading"><div><p class="eyebrow">项目结果</p><h2>哪些结果已经验证？</h2></div><p>项目经历描述的是我参与的原项目工作。本页互动部分运行于脱敏的本地环境，评测结果只代表这组模拟问题和数据。</p></div>
       <div class="verification-grid">
-        <article class="score-card"><span class="panel-kicker">本地模拟题检查 · 2026 年 12 月 9 日</span><div class="score"><strong>12</strong><i>/</i><strong>12</strong><span>题通过核对</span></div><p>对每道问题逐项核对指标、分组维度、查询是否成功及结果是否匹配预期。</p><div class="score-tags"><span>3,600 条模拟订单</span><span>未调用大模型</span><span>固定时间范围</span></div><a href="/docs" target="_blank" rel="noreferrer">查看技术接口文档 ↗</a></article>
+        <article class="score-card"><span class="panel-kicker">本地模拟题检查 · 2026 年 12 月 9 日</span><div class="score"><strong>12</strong><i>/</i><strong>12</strong><span>题通过核对</span></div><p>对每道问题逐项核对指标、分组维度、查询是否成功及结果是否匹配预期。</p><div class="score-tags"><span>3,600 条模拟订单</span><span>未调用大模型</span><span>固定时间范围</span></div><a href="https://github.com/Humphrey-He/chatbi" target="_blank" rel="noreferrer">查看项目代码 ↗</a></article>
         <div class="boundary-list"><article><span class="status-dot implemented"></span><div><h3>这次可以现场看到</h3><p>直接用中文提问，查看销售和物流表现，比较不同站点、渠道与商品，并追溯结论对应的数据区间。</p></div></article><article><span class="status-dot optional"></span><div><h3>互动页使用模拟数据</h3><p>页面为原项目的脱敏讲解版本，不连接公司业务数据，也不执行业务写入。</p></div></article><article><span class="status-dot boundary"></span><div><h3>生产效果需看原项目记录</h3><p>本地演示不能单独证明正式业务准确率、节省时间或线上运行规模，项目经历数字应结合原始评测和业务记录说明。</p></div></article><details class="technical-summary"><summary>技术面试官查看实现范围</summary><p>当前代码包括 FastAPI 与 LangGraph、本地 Schema/指标/Few-shot 关键词召回、sqlglot SQL 检查、EXPLAIN、限次修复和维度变化归因。可配置 LLM 与 PostgreSQL。MySQL、Elasticsearch、Milvus、BGE-M3、生产租户权限和 ReAct 工具循环未由当前 Demo 验证。</p></details></div>
       </div>
       <p class="metric-boundary"><strong>关于项目经历中的指标</strong> “约 68% 提升至 90%+”和“天级压缩至秒级”来自原项目简历描述，目前没有在本地模拟评测中复现，因此不作为本页的测试结论。</p>
     </section>
 
-    <section class="footer-cta"><div class="wrap footer-inner"><div><p class="eyebrow">NEXT · EXPLORE THE WORKBENCH</p><h2>继续用合成问题实测</h2><p>完整问数面板包含更多预置问题、结果图表与可展开的诊断信息。</p></div><a class="button light" href="/">打开问数工作台 <span>↗</span></a></div></section>
+    <section class="footer-cta"><div class="wrap footer-inner"><div><p class="eyebrow">NEXT · EXPLORE THE WORKBENCH</p><h2>继续用合成问题实测</h2><p>可在上方互动区查看查询结果、执行轨迹与归因证据。</p></div><a class="button light" href="#workflow">开始问数 <span>↗</span></a></div></section>
   </main>
   <footer class="wrap footer"><span>ChatBI · 跨境电商智能问数与异常归因</span><span>本地脱敏展示 · 仅使用合成数据</span></footer>
 </body>

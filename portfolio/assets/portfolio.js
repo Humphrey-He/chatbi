@@ -5,6 +5,7 @@ const runButton = byId('run-button');
 const runState = byId('run-state');
 let latestSql = '';
 let currentQuestion = '';
+const apiBase = '/chatbi';
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -92,7 +93,7 @@ async function loadAttribution() {
   target.className = 'table-wrap empty';
   target.textContent = '正在查询维度证据…';
   try {
-    const url = `/attribute?question=${encodeURIComponent(currentQuestion)}&dimension=${encodeURIComponent(dimension)}`;
+    const url = `${apiBase}/attribute?question=${encodeURIComponent(currentQuestion)}&dimension=${encodeURIComponent(dimension)}`;
     const response = await fetch(url);
     const data = await response.json();
     if (!response.ok) throw new Error(data.detail || `HTTP ${response.status}`);
@@ -114,7 +115,7 @@ async function runQuestion(question) {
   byId('result-title').textContent = trimmed;
   byId('answer').textContent = '正在理解问题、匹配指标定义并核对模拟数据…';
   try {
-    const response = await fetch('/ask', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:trimmed})});
+    const response = await fetch(`${apiBase}/ask`, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:trimmed})});
     const data = await response.json();
     if (!response.ok) {
       const reason = typeof data.detail === 'string' ? data.detail : data.detail?.answer || JSON.stringify(data.detail);

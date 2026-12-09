@@ -25,6 +25,7 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 PORTFOLIO_DIR = Path(__file__).resolve().parent.parent / "portfolio"
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 app.mount("/portfolio/assets", StaticFiles(directory=PORTFOLIO_DIR / "assets"), name="portfolio-assets")
+app.mount("/chatbi/assets", StaticFiles(directory=PORTFOLIO_DIR / "assets"), name="chatbi-portfolio-assets")
 
 
 @app.get("/", include_in_schema=False)
@@ -34,6 +35,11 @@ def dashboard():
 
 @app.get("/portfolio/", include_in_schema=False)
 def portfolio():
+    return FileResponse(PORTFOLIO_DIR / "index.html")
+
+
+@app.get("/chatbi/", include_in_schema=False)
+def chatbi_portfolio():
     return FileResponse(PORTFOLIO_DIR / "index.html")
 
 
@@ -49,6 +55,9 @@ def health():
         return {"status": "ok", "database": db.engine.dialect.name, "orders": count}
     except Exception as error:
         return {"status": "degraded", "database": db.engine.dialect.name, "reason": str(error)}
+
+
+app.add_api_route("/chatbi/health", health, methods=["GET"], include_in_schema=False)
 
 
 @app.get("/overview")
@@ -96,9 +105,15 @@ def ask(request: AskRequest):
         raise HTTPException(422, detail=f"Query failed: {type(error).__name__}: {error}") from error
 
 
+app.add_api_route("/chatbi/ask", ask, methods=["POST"], include_in_schema=False)
+
+
 @app.get("/attribute")
 def attribute(question: str, dimension: str = "site"):
     try:
         return dimension_attribution(question, dimension)
     except Exception as error:
         raise HTTPException(422, detail=str(error)) from error
+
+
+app.add_api_route("/chatbi/attribute", attribute, methods=["GET"], include_in_schema=False)

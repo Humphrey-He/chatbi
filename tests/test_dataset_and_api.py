@@ -4,7 +4,18 @@ from fastapi.testclient import TestClient
 import app.graph as graph
 from app.api import app
 from app.attribution import dimension_attribution
+from app.config import settings
+from app.storage import initialize
 from data.generate import AS_OF_DATE, ORDER_COUNT, make_orders
+
+
+@pytest.fixture(scope="session", autouse=True)
+def initialize_synthetic_database():
+    previous_seed_setting = settings.allow_synthetic_seed
+    settings.allow_synthetic_seed = True
+    initialize()
+    yield
+    settings.allow_synthetic_seed = previous_seed_setting
 
 
 def test_synthetic_dataset_is_deterministic_and_covers_dimensions():
@@ -80,9 +91,41 @@ def test_portfolio_page_and_assets_are_served_without_replacing_workbench():
     assert portfolio.status_code == 200
     assert "项目展示" in portfolio.text
     assert script.status_code == 200
-    assert "fetch('/ask'" in script.text
+    assert "fetch(`${apiBase}/ask`" in script.text
     assert workbench.status_code == 200
     assert "跨境经营智能问数" in workbench.text
+
+
+def test_chatbi_subpath_serves_portfolio_assets_and_question_api(monkeypatch):
+    monkeypatch.setattr(
+        graph,
+        "generate_sql",
+        lambda question, fallback, error="", dialect="sqlite": (fallback, "Deterministic API test"),
+    )
+    with TestClient(app) as client:
+        page = client.get("/chatbi/")
+        stylesheet = client.get("/chatbi/assets/portfolio.css")
+        script = client.get("/chatbi/assets/portfolio.js")
+        health = client.get("/chatbi/health")
+        response = client.post("/chatbi/ask", json={"question": "近7天各站点有效GMV"})
+        attribution = client.get(
+            "/chatbi/attribute",
+            params={"question": "为什么近7天妥投异常增加", "dimension": "channel"},
+        )
+
+    assert page.status_code == 200
+    assert 'href="/chatbi/assets/portfolio.css"' in page.text
+    assert 'src="/chatbi/assets/portfolio.js"' in page.text
+    assert stylesheet.status_code == 200
+    assert script.status_code == 200
+    assert "${apiBase}/ask" in script.text
+    assert health.status_code == 200
+    assert health.json()["database"] == "sqlite"
+    assert health.json()["orders"] == ORDER_COUNT
+    assert response.status_code == 200
+    assert response.json()["metric"] == "effective_gmv"
+    assert attribution.status_code == 200
+    assert attribution.json()["dimension"] == "channel"
 
 
 def test_daily_trend_and_auto_attribution_flows(monkeypatch):
