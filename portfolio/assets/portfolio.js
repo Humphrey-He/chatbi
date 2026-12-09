@@ -50,7 +50,7 @@ function renderTrace(data) {
 }
 
 function renderAttribution(data) {
-  const attr = data.attribution;
+  const attr = data.attribution || (Array.isArray(data.members) ? data : null);
   if (!attr) {
     byId('attribution-output').className = 'table-wrap empty';
     byId('attribution-output').textContent = '本次问答未返回归因结果，可在上方切换维度加载对比。';
