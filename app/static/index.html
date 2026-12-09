@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f5f6">
+  <title>Northstar ChatBI · 跨境经营智能问数工作台</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="/" aria-label="Northstar ChatBI 首页">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>Northstar ChatBI</strong>
+          <small>跨境经营数据工作台</small>
+        </span>
+      </a>
+
+      <nav class="sidebar-nav" aria-label="主导航">
+        <button class="nav-item active" type="button" id="nav-chat">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span>智能问数</span>
+        </button>
+        <button class="nav-item" type="button" id="new-chat">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+          <span>新建对话</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-rule"></div>
+
+      <div class="sidebar-group">
+        <div class="sidebar-group-title">经营排行与结构</div>
+        <button class="prompt-item" type="button" data-question="近7天各站点有效GMV">近 7 天各站点有效 GMV</button>
+        <button class="prompt-item" type="button" data-question="按平台统计近7天有效GMV">各平台有效 GMV 分布</button>
+        <button class="prompt-item" type="button" data-question="近7天各SKU客单价">SKU 客单价排行</button>
+      </div>
+
+      <div class="sidebar-group">
+        <div class="sidebar-group-title">趋势与异常归因</div>
+        <button class="prompt-item" type="button" data-question="近14天每日有效GMV走势">近 14 天每日 GMV 走势</button>
+        <button class="prompt-item" type="button" data-question="近14天每日妥投延迟率趋势">近 14 天每日妥投率趋势</button>
+        <button class="prompt-item" type="button" data-question="近7天各渠道妥投超7天比例">各物流渠道超 7 天妥投率</button>
+        <button class="prompt-item" type="button" data-question="为什么近7天妥投异常增加，按渠道归因">妥投异常按渠道归因</button>
+        <button class="prompt-item" type="button" data-question="为什么近7天妥投异常增加，按站点归因">妥投异常按站点归因</button>
+      </div>
+
+      <div class="sidebar-bottom">
+        <div class="env-box">
+          <div class="env-title">本地合成演示环境</div>
+          <div class="env-sub" id="env-window">数据基准日 2026-12-09</div>
+        </div>
+        <a class="docs-link" href="/docs" target="_blank" rel="noreferrer">
+          <span>OpenAPI 文档</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="topbar-title">跨境经营智能问数</h1>
+          <span class="topbar-divider" aria-hidden="true"></span>
+          <span class="topbar-sub">自然语言生成可核验 SQL、EXPLAIN 计划与环比归因</span>
+        </div>
+        <div class="topbar-right">
+          <button class="toggle-overview-btn" type="button" id="toggle-overview" aria-expanded="true">收起概览</button>
+          <span class="db-status" id="db-status"><i></i><span>连接中</span></span>
+        </div>
+      </header>
+
+      <section class="overview-panel" id="overview-panel" aria-label="近 7 天经营概览">
+        <div class="kpi-grid" id="kpi-grid">
+          <div class="kpi-card skeleton"><div class="kpi-label">有效 GMV</div><div class="kpi-value">--</div></div>
+          <div class="kpi-card skeleton"><div class="kpi-label">有效订单量</div><div class="kpi-value">--</div></div>
+          <div class="kpi-card skeleton"><div class="kpi-label">平均客单价</div><div class="kpi-value">--</div></div>
+          <div class="kpi-card skeleton"><div class="kpi-label">超 7 天妥投率</div><div class="kpi-value">--</div></div>
+        </div>
+
+        <div class="overview-lower">
+          <div class="trend-card">
+            <div class="trend-head">
+              <div>
+                <h2 class="card-title">近 14 天经营趋势</h2>
+                <p class="card-sub" id="trend-window-label">统计区间加载中</p>
+              </div>
+              <div class="segmented" role="tablist" aria-label="趋势指标切换" id="trend-metric-tabs">
+                <button type="button" role="tab" aria-selected="true" class="seg-btn active" data-trend-metric="effective_gmv">有效 GMV</button>
+                <button type="button" role="tab" aria-selected="false" class="seg-btn" data-trend-metric="late_delivery_rate">超 7 天妥投率</button>
+                <button type="button" role="tab" aria-selected="false" class="seg-btn" data-trend-metric="order_count">有效订单量</button>
+              </div>
+            </div>
+            <div class="trend-chart-host" id="overview-trend-chart"></div>
+          </div>
+
+          <div class="alerts-card">
+            <div class="alerts-head">
+              <h2 class="card-title">自动异常洞察</h2>
+              <span class="alerts-sub">近 7 天对比前 7 天</span>
+            </div>
+            <div class="alerts-list" id="alerts-list">
+              <p class="muted-note">正在扫描各站点与物流渠道变化…</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="workspace-grid">
+        <section class="conversation-column" aria-label="智能问数对话区">
+          <div class="conversation" id="conversation" aria-live="polite">
+            <div class="welcome-state" id="welcome-card">
+              <h2>直接输入经营问题，或点击下方快捷分析</h2>
+              <p>支持有效 GMV、平均客单价、超 7 天妥投率、近 7/14/28 天趋势走势以及按站点/渠道/平台/SKU 环比归因。</p>
+              <div class="quick-grid">
+                <button type="button" class="quick-card" data-question="近7天各站点有效GMV">
+                  <strong>各站点有效 GMV 排行</strong>
+                  <span>查看 US / CA / UK / DE 销售结构与占比</span>
+                </button>
+                <button type="button" class="quick-card" data-question="近14天每日有效GMV走势">
+                  <strong>近 14 天 GMV 每日走势</strong>
+                  <span>按支付日期生成折线面积图与峰值摘要</span>
+                </button>
+                <button type="button" class="quick-card" data-question="为什么近7天妥投异常增加，按渠道归因">
+                  <strong>物流妥投异常自动归因</strong>
+                  <span>自动对比近 7 天与前 7 天各渠道变化贡献</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="composer-wrap">
+            <form class="composer" id="ask-form">
+              <textarea id="question" rows="1" maxlength="500" placeholder="输入问题，例如：近14天每日有效GMV走势 / 为什么近7天妥投异常增加，按渠道归因" aria-label="输入经营分析问题"></textarea>
+              <div class="composer-footer">
+                <span class="composer-hint">所有生成 SQL 均经过 sqlglot AST 只读白名单与 EXPLAIN 预检 · <kbd>Enter</kbd> 发送</span>
+                <button class="send-button" id="send-button" type="submit" aria-label="发送问题">
+                  <span>发送分析</span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <aside class="inspector" aria-label="可观测性分析详情">
+          <div class="inspector-head">
+            <h2 class="card-title">执行链路与证据</h2>
+            <span class="inspector-turn-label" id="inspector-turn-label">等待查询</span>
+          </div>
+
+          <div class="inspector-empty" id="inspector-empty">
+            <div class="empty-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h6"/><circle cx="17" cy="15" r="3"/><path d="m21 19-1.8-1.8"/></svg>
+            </div>
+            <strong>发送问题以查看全链路追踪</strong>
+            <p>这里会展示 LangGraph 节点耗时、生成的 SQL、AST 安全校验、EXPLAIN 查询计划、召回证据与下钻归因。</p>
+          </div>
+
+          <div class="inspector-content hidden" id="inspector-content">
+            <div class="inspector-tabs segmented" role="tablist" aria-label="分析详情标签" id="inspector-tabs">
+              <button type="button" role="tab" aria-selected="true" class="seg-btn active" data-tab="pipeline">链路与 SQL</button>
+              <button type="button" role="tab" aria-selected="false" class="seg-btn" data-tab="retrieval">召回证据</button>
+              <button type="button" role="tab" aria-selected="false" class="seg-btn" data-tab="attribution">下钻归因</button>
+            </div>
+
+            <div class="inspector-pane" id="pane-pipeline">
+              <div class="meta-summary" id="insight-meta"></div>
+
+              <section class="detail-section">
+                <div class="section-title">
+                  <span>Agent 执行流水线</span>
+                  <span id="repair-badge" class="status-text">一次通过</span>
+                </div>
+                <div class="trace-list" id="trace-list"></div>
+                <div class="repair-info hidden" id="repair-info"></div>
+              </section>
+
+              <section class="detail-section">
+                <div class="section-title">
+                  <span>生成 SQL</span>
+                  <button class="text-btn" id="copy-sql" type="button">复制 SQL</button>
+                </div>
+                <pre class="code-block"><code id="sql-code"></code></pre>
+                <div class="sql-source" id="sql-source"></div>
+                <div class="safety-notes" id="safety-notes"></div>
+              </section>
+
+              <section class="detail-section last">
+                <div class="section-title">
+                  <span>EXPLAIN 查询计划</span>
+                  <span class="muted-count" id="plan-count"></span>
+                </div>
+                <div class="plan-list" id="plan-list"></div>
+              </section>
+            </div>
+
+            <div class="inspector-pane hidden" id="pane-retrieval">
+              <section class="detail-section last">
+                <div class="section-title">
+                  <span>Schema / 口径 / Few-shot 召回</span>
+                  <span class="muted-count" id="retrieval-count"></span>
+                </div>
+                <div class="retrieval-list" id="retrieval-list"></div>
+              </section>
+            </div>
+
+            <div class="inspector-pane hidden" id="pane-attribution">
+              <section class="detail-section last">
+                <div class="section-title">
+                  <span>环比下钻归因</span>
+                  <span class="muted-count">近 7 天 vs 前 7 天</span>
+                </div>
+                <div class="attribution-controls">
+                  <select id="dimension-select" aria-label="归因维度">
+                    <option value="site">按站点 (site)</option>
+                    <option value="channel">按物流渠道 (channel)</option>
+                    <option value="platform">按平台 (platform)</option>
+                    <option value="sku">按商品 (SKU)</option>
+                    <option value="logistics_status">按物流状态</option>
+                  </select>
+                  <button id="attribute-button" type="button">运行归因</button>
+                </div>
+                <div class="attribution-result" id="attribution-result">
+                  <p class="muted-note">选择维度并运行归因，对比近 7 天与前 7 天变化贡献。</p>
+                </div>
+              </section>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <div class="chart-tooltip hidden" id="chart-tooltip" role="tooltip"></div>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

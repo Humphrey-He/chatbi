@@ -1,0 +1,28 @@
+services:
+  chatbi-portfolio:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
+    container_name: chatbi-portfolio
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:18086:8000"
+    volumes:
+      - ./runtime:/app/instance
+    environment:
+      DATABASE_URL: sqlite:////app/instance/chatbi_demo.sqlite3
+      ALLOW_SYNTHETIC_SEED: "true"
+      LLM_BASE_URL: ""
+      LLM_API_KEY: ""
+      LLM_MODEL: ""
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 768m
+    pids_limit: 128

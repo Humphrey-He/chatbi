@@ -1,0 +1,130 @@
+import pytest
+from fastapi.testclient import TestClient
+
+import app.graph as graph
+from app.api import app
+from app.attribution import dimension_attribution
+from data.generate import AS_OF_DATE, ORDER_COUNT, make_orders
+
+
+def test_synthetic_dataset_is_deterministic_and_covers_dimensions():
+    rows = make_orders()
+    assert len(rows) == ORDER_COUNT
+    assert rows == make_orders()
+    assert {row["site"] for row in rows} == {"US", "UK", "DE", "CA"}
+    assert {row["platform"] for row in rows} == {"Amazon", "Shopify", "eBay"}
+    assert len({row["sku"] for row in rows}) == 16
+    assert {row["channel"] for row in rows} == {"Air Express", "Ocean Saver", "Local Post", "Regional Courier"}
+    assert max(row["pay_date"] for row in rows) < AS_OF_DATE
+
+
+@pytest.mark.parametrize("question, metric, dimension", [
+    ("按平台统计近7天有效GMV", "effective_gmv", "platform"),
+    ("按站点统计近7天平均订单金额", "aov", "site"),
+    ("近7天SKU超7天妥投率", "late_delivery_rate", "sku"),
+    ("近7天所有平台超7天妥投比例", "late_delivery_rate", "platform"),
+])
+def test_question_parser_handles_expanded_metric_and_dimension_aliases(question, metric, dimension):
+    parsed = graph.parse_question({"question": question})
+    assert parsed["metric"] == metric
+    assert parsed["dimension"] == dimension
+
+
+def test_attribution_contributions_are_ranked_and_normalized():
+    result = dimension_attribution("为什么近7天妥投异常增加", "channel")
+    contributions = [item["absolute_change_contribution"] for item in result["members"]]
+    assert result["metric"] == "late_delivery_rate"
+    assert result["dimension"] == "channel"
+    assert contributions == sorted(contributions, reverse=True)
+    assert sum(contributions) == pytest.approx(1.0, abs=0.001)
+    assert result["evidence"]["current_window"] == ["2026-12-02", "2026-12-09"]
+
+
+def test_api_runs_question_without_external_model(monkeypatch):
+    monkeypatch.setattr(
+        graph,
+        "generate_sql",
+        lambda question, fallback, error="", dialect="sqlite": (fallback, "Deterministic API test"),
+    )
+    with TestClient(app) as client:
+        health = client.get("/health")
+        response = client.post("/ask", json={"question": "近7天各站点有效GMV"})
+
+    assert health.status_code == 200
+    assert health.json()["orders"] == ORDER_COUNT
+    assert response.status_code == 200
+    body = response.json()
+    assert body["metric"] == "effective_gmv"
+    assert body["rows"]
+    assert body["sql_source"] == "Deterministic API test"
+    assert len(body["trace"]) >= 6
+    assert body["follow_ups"]
+
+
+def test_overview_endpoint_returns_kpis_trend_and_alerts():
+    with TestClient(app) as client:
+        response = client.get("/overview")
+    assert response.status_code == 200
+    body = response.json()
+    assert len(body["kpis"]) == 4
+    assert len(body["daily_trend"]) == 14
+    assert body["alerts"]
+
+
+def test_portfolio_page_and_assets_are_served_without_replacing_workbench():
+    with TestClient(app) as client:
+        portfolio = client.get("/portfolio/")
+        script = client.get("/portfolio/assets/portfolio.js")
+        workbench = client.get("/")
+
+    assert portfolio.status_code == 200
+    assert "项目展示" in portfolio.text
+    assert script.status_code == 200
+    assert "fetch('/ask'" in script.text
+    assert workbench.status_code == 200
+    assert "跨境经营智能问数" in workbench.text
+
+
+def test_daily_trend_and_auto_attribution_flows(monkeypatch):
+    monkeypatch.setattr(
+        graph,
+        "generate_sql",
+        lambda question, fallback, error="", dialect="sqlite": (fallback, "Deterministic API test"),
+    )
+    with TestClient(app) as client:
+        trend_resp = client.post("/ask", json={"question": "近14天每日有效GMV走势"})
+        attr_resp = client.post("/ask", json={"question": "为什么近7天妥投异常增加，按渠道归因"})
+
+    assert trend_resp.status_code == 200
+    trend_body = trend_resp.json()
+    assert trend_body["dimension"] == "pay_date"
+    assert trend_body["window_days"] == 14
+    assert len(trend_body["rows"]) == 14
+
+    assert attr_resp.status_code == 200
+    attr_body = attr_resp.json()
+    assert attr_body["intent"] == "attribution"
+    assert attr_body["attribution"] is not None
+    assert attr_body["attribution"]["dimension"] == "channel"
+    assert len(attr_body["attribution"]["members"]) == 4
+
+
+def test_explain_resolves_custom_llm_column_aliases():
+    state = {
+        "question": "为什么近7天妥投异常增加，按渠道归因",
+        "intent": "query",
+        "metric": "late_delivery_rate",
+        "dimension": "channel",
+        "window_days": 7,
+        "window_range": ["2026-12-02", "2026-12-09"],
+        "status": "ok",
+        "result": [
+            {"channel": "Ocean Saver", "exception_orders": 80, "exception_rate_pct": 41.63},
+            {"channel": "Air Express", "exception_orders": 45, "exception_rate_pct": 24.52},
+        ],
+        "trace": [],
+    }
+    explained = graph.explain(state)
+    assert "41.63%" in explained["answer"]
+    assert "24.52%" in explained["answer"]
+    assert "0.00%" not in explained["answer"]
