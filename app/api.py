@@ -1,5 +1,6 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
@@ -45,6 +46,7 @@ def chatbi_portfolio():
 
 class AskRequest(BaseModel):
     question: str = Field(min_length=4, max_length=500)
+    dimension_override: Literal["none", "site", "channel", "sku", "platform", "logistics_status", "pay_date"] | None = None
 
 
 @app.get("/health")
@@ -71,7 +73,7 @@ def overview():
 @app.post("/ask")
 def ask(request: AskRequest):
     try:
-        result = run_question(request.question)
+        result = run_question(request.question, request.dimension_override)
         if result.get("status") != "ok":
             raise HTTPException(422, detail={
                 "answer": result.get("answer"),

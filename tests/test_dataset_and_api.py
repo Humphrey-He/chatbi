@@ -49,6 +49,15 @@ def test_question_parser_uses_explicit_arabic_day_count():
     assert parsed["window_range"] == ["2026-12-06", "2026-12-09"]
 
 
+def test_recommended_delivery_slowdown_question_matches_its_attribution_intent():
+    parsed = graph.parse_question({"question": "最近一周，哪些物流渠道送达变慢了？"})
+
+    assert parsed["metric"] == "late_delivery_rate"
+    assert parsed["dimension"] == "channel"
+    assert parsed["intent"] == "attribution"
+    assert parsed["window_days"] == 7
+
+
 @pytest.mark.parametrize("question", ["近3天各站点有效GMV", "最近3天各站点有效GMV", "过去3天各站点有效GMV", "近三天各站点有效GMV", "近3日各站点有效GMV"])
 def test_question_parser_handles_common_three_day_phrasings(question):
     parsed = graph.parse_question({"question": question})
@@ -127,6 +136,29 @@ def test_api_uses_requested_three_day_window_in_sql_and_answer(monkeypatch):
     assert "pay_date >= '2026-12-06' AND pay_date < '2026-12-09'" in body["sql"]
     assert body["answer"].startswith("近3天（2026-12-06 至 2026-12-08）")
     assert "近 7 天" not in body["answer"]
+
+
+def test_api_dimension_override_rebuilds_the_whole_analysis(monkeypatch):
+    monkeypatch.setattr(
+        graph,
+        "generate_sql",
+        lambda question, fallback, error="", dialect="sqlite": (fallback, "Deterministic API test"),
+    )
+    with TestClient(app) as client:
+        response = client.post("/ask", json={
+            "question": "为什么近7天妥投异常增加，按渠道归因",
+            "dimension_override": "site",
+        })
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["dimension"] == "site"
+    assert body["attribution"]["dimension"] == "site"
+    assert "SELECT site," in body["sql"]
+    assert "GROUP BY site" in body["sql"]
+    assert all("site" in row for row in body["rows"])
+    assert "维度=站点" in body["trace"][0]["detail"]
+    assert "按站点统计" in body["answer"]
 
 
 def test_api_uses_calendar_month_range_in_sql_and_answer(monkeypatch):

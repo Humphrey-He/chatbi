@@ -25,6 +25,7 @@ DIMENSION_LABELS = {
     "channel": "渠道",
     "sku": "SKU",
     "platform": "平台",
+    "logistics_status": "物流状态",
     "pay_date": "日期",
     "none": "总体",
 }
@@ -35,6 +36,7 @@ class ChatState(TypedDict, total=False):
     intent: str
     metric: str
     dimension: str
+    dimension_override: str
     window_days: int
     window_range: list[str]
     window_label: str
@@ -129,6 +131,7 @@ def parse_question(state: ChatState) -> dict:
         else "pay_date" if any(term in q for term in ["趋势", "走势", "每日", "每天", "按天", "日均"])
         else "none"
     )
+    dimension = state.get("dimension_override") or dimension
     if any(term in q for term in ["店铺", "商品", "产品", "品类"]):
         reason = "当前演示支持按站点、渠道、SKU、平台和日期查看。请改用其中一个维度后重试。"
         return {
@@ -137,7 +140,7 @@ def parse_question(state: ChatState) -> dict:
             "trace": _append_trace(state, "parse", "意图与口径解析", "warn", started, reason),
         }
 
-    intent = "attribution" if any(term in q for term in ["为什么", "归因", "原因", "下钻", "异常"]) else "query"
+    intent = "attribution" if any(term in q for term in ["为什么", "归因", "原因", "下钻", "异常", "变慢"]) else "query"
     try:
         period = parse_time_window(q)
     except ValueError as error:
@@ -359,8 +362,8 @@ def explain(state: ChatState) -> dict:
         }
 
     attribution_data = None
-    if state.get("intent") == "attribution":
-        attr_dim = dimension if dimension in ATTR_DIMENSIONS else ("channel" if metric == "late_delivery_rate" else "site")
+    if state.get("intent") == "attribution" and dimension in ATTR_DIMENSIONS:
+        attr_dim = dimension
         try:
             attribution_data = dimension_attribution(state["question"], attr_dim, {
                 "window_days": window_days,
@@ -491,5 +494,10 @@ builder.add_edge("interpret", END)
 chat_graph = builder.compile()
 
 
-def run_question(question: str) -> dict:
-    return chat_graph.invoke({"question": question, "retries": 0, "repair_log": [], "trace": []})
+def run_question(question: str, dimension_override: str | None = None) -> dict:
+    if dimension_override is not None and dimension_override not in DIMENSION_LABELS:
+        raise ValueError(f"Unsupported query dimension: {dimension_override}")
+    state: ChatState = {"question": question, "retries": 0, "repair_log": [], "trace": []}
+    if dimension_override is not None:
+        state["dimension_override"] = dimension_override
+    return chat_graph.invoke(state)

@@ -28,7 +28,7 @@ def test_generate_sql_uses_backup_model_after_primary_failure(monkeypatch):
     sql, source = generate_sql("count", "SELECT 2 AS value")
 
     assert sql == "SELECT 1 AS value"
-    assert "backup model backup-model" in source
+    assert "已使用backup-model模型" in source
     assert requested_models == ["primary-model", "backup-model"]
 
 
@@ -46,7 +46,7 @@ def test_generate_sql_uses_deterministic_template_when_all_models_fail(monkeypat
     sql, source = generate_sql("count", "SELECT 2 AS value")
 
     assert sql == "SELECT 2 AS value"
-    assert "Used the deterministic SQL template" in source
+    assert "模型调用失败" in source
 
 
 def test_generate_sql_stays_deterministic_when_model_is_disabled(monkeypatch):
@@ -63,4 +63,4 @@ def test_generate_sql_stays_deterministic_when_model_is_disabled(monkeypatch):
     sql, source = generate_sql("count", "SELECT 2 AS value")
 
     assert sql == "SELECT 2 AS value"
-    assert "LLM is disabled" in source
+    assert "大模型调用已关闭" in source
