@@ -1254,6 +1254,10 @@ details summary {
   #workflow .run-state {
     font-size:13px
   }
+  #workflow .run-state {
+    flex-shrink:0;
+    white-space:nowrap
+  }
   #workflow .answer {
     font-size:15px;
     line-height:1.7

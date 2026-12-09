@@ -66,7 +66,7 @@ function renderAttribution(data) {
 }
 
 function renderResult(data, question) {
-  byId('result-title').textContent = data.answer || '查询已完成';
+  byId('result-title').textContent = (data.answer || '查询已完成').split('。')[0];
   byId('answer').textContent = `本次问题：${question}`;
   const range = data.window_range?.length === 2 ? `${data.window_range[0]} 至 ${data.window_range[1]}` : `最近 ${data.window_days || 7} 天`;
   byId('facts').innerHTML = `<div><small>分析内容</small><b>${escapeHtml(label(data.metric))} · ${escapeHtml(label(data.dimension))}</b></div><div><small>数据范围</small><b>${escapeHtml(range)}</b></div><div><small>数据依据</small><b>${(data.rows || []).length} 个结果 · 可展开核对</b></div>`;

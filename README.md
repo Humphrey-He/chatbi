@@ -6,6 +6,8 @@ This is a small, runnable demonstration built from synthetic data. The supplied 
 
 The demo implements a FastAPI question endpoint, LangGraph flow, explainable local Schema/metric/Few-shot retrieval, sqlglot AST validation, EXPLAIN before execution, a bounded repair loop, dimension attribution, and a small parser golden set. Elasticsearch, Milvus, and BGE-M3 remain optional extension points. With no LLM configured, deterministic templates keep the flow runnable.
 
+Model-generated SQL is opt-in for local deployments through `LLM_ENABLED=true` and the `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, and optional `LLM_FALLBACK_MODEL` environment variables. The public portfolio Compose deployment pins `LLM_ENABLED=false`, so an exported host variable cannot enable upstream calls. The API key is read only by the server. When enabled locally, Chat Completions tries the primary model first, then the backup after a provider or response failure. If both fail, the query uses the deterministic SQL candidate. Every generated statement still passes the existing read-only SQL AST checks and `EXPLAIN` preflight before execution. Offline evaluation keeps the LLM disabled.
+
 ## Storage and safety boundary
 
 SQLite is the default and creates only the small local `data/chatbi_demo.sqlite3` file. PostgreSQL is supported through a secure connection to a **dedicated, empty ChatBI demo database** that you control. Never point this demo at production or another application's database.
