@@ -512,7 +512,7 @@ function renderAnswerTurn(turn) {
     <div class="inline-attribution">
       <div class="inline-attribution-head">
         <span>自动环比归因（按${escapeHtml(data.attribution.dimension_label)}）</span>
-        <span class="muted-count">近 7 天对比前 7 天</span>
+        <span class="muted-count">${escapeHtml(data.attribution.window_labels.current)} 对比 ${escapeHtml(data.attribution.window_labels.previous)}</span>
       </div>
       ${buildAttributionChartHtml(data.attribution)}
     </div>

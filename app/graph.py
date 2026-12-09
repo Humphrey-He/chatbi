@@ -1,4 +1,3 @@
-from datetime import timedelta
 import time
 from typing import TypedDict
 
@@ -10,6 +9,7 @@ from app.attribution import DIMENSIONS as ATTR_DIMENSIONS, dimension_attribution
 from app.llm import generate_sql
 from app.retrieval import retrieve
 from app.sql_safety import SQLRejected, validate_sql
+from app.time_windows import parse_time_window
 from data.generate import AS_OF_DATE
 
 
@@ -36,6 +36,7 @@ class ChatState(TypedDict, total=False):
     dimension: str
     window_days: int
     window_range: list[str]
+    window_label: str
     retrieval: dict
     ranked_context: list[dict]
     candidate_sql: str
@@ -96,11 +97,29 @@ def _resolve_row_keys(rows: list[dict], dimension: str) -> tuple[str | None, str
 def parse_question(state: ChatState) -> dict:
     started = time.perf_counter()
     q = state["question"].lower()
-    metric = (
-        "late_delivery_rate" if any(term in q for term in ["妥投", "物流", "延迟", "时效", "超7天", "超 7 天"])
-        else "aov" if any(term in q for term in ["客单", "平均订单金额", "aov"])
-        else "effective_gmv"
-    )
+    if any(term in q for term in ["订单数", "订单量", "订单数量", "单量"]):
+        reason = "当前演示暂不支持订单数量指标。可以继续查询有效 GMV、平均客单价或超 7 天妥投率。"
+        return {
+            "status": "unsupported",
+            "answer": reason,
+            "trace": _append_trace(state, "parse", "意图与口径解析", "warn", started, reason),
+        }
+
+    metric = None
+    if any(term in q for term in ["妥投", "物流", "延迟", "时效", "超7天", "超 7 天"]):
+        metric = "late_delivery_rate"
+    elif any(term in q for term in ["客单", "平均订单金额", "aov"]):
+        metric = "aov"
+    elif any(term in q for term in ["有效gmv", "gmv", "有效销售额", "销售额", "有效成交额", "成交额"]):
+        metric = "effective_gmv"
+    if metric is None:
+        reason = "还无法识别要查询的指标。请指定有效 GMV、平均客单价或超 7 天妥投率。"
+        return {
+            "status": "unsupported",
+            "answer": reason,
+            "trace": _append_trace(state, "parse", "意图与口径解析", "warn", started, reason),
+        }
+
     dimension = (
         "site" if any(term in q for term in ["站点", "国家", "美区", "美国", "德国", "英国", "加拿大"])
         else "channel" if any(term in q for term in ["渠道", "物流"])
@@ -109,23 +128,36 @@ def parse_question(state: ChatState) -> dict:
         else "pay_date" if any(term in q for term in ["趋势", "走势", "每日", "每天", "按天", "日均"])
         else "none"
     )
+    if any(term in q for term in ["店铺", "商品", "产品", "品类"]):
+        reason = "当前演示支持按站点、渠道、SKU、平台和日期查看。请改用其中一个维度后重试。"
+        return {
+            "status": "unsupported",
+            "answer": reason,
+            "trace": _append_trace(state, "parse", "意图与口径解析", "warn", started, reason),
+        }
+
     intent = "attribution" if any(term in q for term in ["为什么", "归因", "原因", "下钻", "异常"]) else "query"
-    window_days = (
-        28 if any(term in q for term in ["28天", "30天", "近一月", "近一个月", "本月", "近4周"])
-        else 14 if any(term in q for term in ["14天", "两周", "近2周", "半个月"])
-        else 7
-    )
-    window_start = (AS_OF_DATE - timedelta(days=window_days)).isoformat()
-    window_end = AS_OF_DATE.isoformat()
-    detail = f"指标={METRIC_LABELS[metric]} · 维度={DIMENSION_LABELS[dimension]} · 窗口=近{window_days}天 · 意图={intent}"
+    try:
+        period = parse_time_window(q)
+    except ValueError as error:
+        reason = str(error)
+        return {
+            "status": "unsupported",
+            "answer": reason,
+            "trace": _append_trace(state, "parse", "意图与口径解析", "warn", started, reason),
+        }
+    detail = f"指标={METRIC_LABELS[metric]} · 维度={DIMENSION_LABELS[dimension]} · 窗口={period['window_label']} · 意图={intent}"
     return {
         "intent": intent,
         "metric": metric,
         "dimension": dimension,
-        "window_days": window_days,
-        "window_range": [window_start, window_end],
+        **period,
         "trace": _append_trace(state, "parse", "意图与口径解析", "ok", started, detail),
     }
+
+
+def route_after_parse(state: ChatState) -> str:
+    return "interpret" if state.get("status") == "unsupported" else "recall"
 
 
 def recall(state: ChatState) -> dict:
@@ -160,9 +192,13 @@ def rerank(state: ChatState) -> dict:
 
 def make_candidate(state: ChatState) -> str:
     metric, dimension = state["metric"], state["dimension"]
-    window_days = state.get("window_days", 7)
-    window_start = (AS_OF_DATE - timedelta(days=window_days)).isoformat()
-    window_end = AS_OF_DATE.isoformat()
+    window_range = state.get("window_range", [])
+    if len(window_range) == 2:
+        window_start, window_end = window_range
+    else:
+        window_days = state.get("window_days", 7)
+        window_start = (AS_OF_DATE - timedelta(days=window_days)).isoformat()
+        window_end = AS_OF_DATE.isoformat()
     window = f"pay_date >= '{window_start}' AND pay_date < '{window_end}'"
     eligible = "canceled = FALSE AND is_test = FALSE"
     if dimension == "pay_date":
@@ -292,11 +328,21 @@ def _build_follow_ups(metric: str, dimension: str, intent: str) -> list[str]:
 def explain(state: ChatState) -> dict:
     started = time.perf_counter()
     rows = state.get("result", [])
+    if state.get("status") == "unsupported":
+        return {
+            "answer": state.get("answer", "当前问题超出本地演示支持范围。"),
+            "status": "unsupported",
+            "insights": {},
+            "follow_ups": _build_follow_ups("effective_gmv", "none", "query"),
+            "trace": _append_trace(state, "interpret", "口径补充提示", "warn", started, "等待用户提供受支持的指标或维度"),
+        }
+
     metric = state["metric"]
     dimension = state["dimension"]
     window_days = state.get("window_days", 7)
     window_range = state.get("window_range", [])
-    window_text = f"{window_range[0]} 至 {window_range[1]}" if len(window_range) == 2 else f"近 {window_days} 天"
+    window_label = state.get("window_label", f"近{window_days}天")
+    window_text = f"{window_range[0]} 至 {window_range[1]}" if len(window_range) == 2 else window_label
 
     if state.get("status") != "ok":
         return {
@@ -311,7 +357,11 @@ def explain(state: ChatState) -> dict:
     if state.get("intent") == "attribution":
         attr_dim = dimension if dimension in ATTR_DIMENSIONS else ("channel" if metric == "late_delivery_rate" else "site")
         try:
-            attribution_data = dimension_attribution(state["question"], attr_dim)
+            attribution_data = dimension_attribution(state["question"], attr_dim, {
+                "window_days": window_days,
+                "window_range": window_range,
+                "window_label": window_label,
+            })
         except Exception:
             attribution_data = None
 
@@ -327,7 +377,7 @@ def explain(state: ChatState) -> dict:
     elif dimension == "none" or not label_key:
         val = float(rows[0].get(value_key) or 0.0)
         insights["total"] = round(val, 2)
-        answer = f"近 {window_days} 天（{window_text}）总体{METRIC_LABELS[metric]}为 {_format_metric(val, metric)}。"
+        answer = f"{window_label}（{window_text}）总体{METRIC_LABELS[metric]}为 {_format_metric(val, metric)}。"
     elif dimension == "pay_date":
         values = [float(row.get(value_key) or 0.0) for row in rows]
         peak_row = max(rows, key=lambda r: float(r.get(value_key) or 0.0))
@@ -341,7 +391,7 @@ def explain(state: ChatState) -> dict:
         })
         trend_word = "上升" if last_val >= first_val else "回落"
         answer = (
-            f"近 {window_days} 天（{window_text}）共 {len(rows)} 个交易日，{METRIC_LABELS[metric]}日均 {_format_metric(avg_val, metric)}，"
+            f"{window_label}（{window_text}）共 {len(rows)} 个交易日，{METRIC_LABELS[metric]}日均 {_format_metric(avg_val, metric)}，"
             f"峰值出现在 {peak_row[label_key]}（{_format_metric(float(peak_row[value_key]), metric)}），"
             f"期末较期初呈{trend_word}态势。"
         )
@@ -365,7 +415,7 @@ def explain(state: ChatState) -> dict:
             insights["total"] = round(total_val, 2)
             insights["top_share"] = round(share, 1)
             answer = (
-                f"近 {window_days} 天（{window_text}）合计有效 GMV 为 {_format_metric(total_val, metric)}。"
+                f"{window_label}（{window_text}）合计有效 GMV 为 {_format_metric(total_val, metric)}。"
                 f"其中 {top_label} 表现最高，达 {_format_metric(top_val, metric)}（占比 {share:.1f}%），"
                 f"最低为 {bottom_label}（{_format_metric(bottom_val, metric)}）。"
             )
@@ -373,14 +423,14 @@ def explain(state: ChatState) -> dict:
             avg_val = total_val / len(values)
             insights["average"] = round(avg_val, 2)
             answer = (
-                f"近 {window_days} 天按{DIMENSION_LABELS[dimension]}统计，{top_label} 超 7 天妥投率最高（{_format_metric(top_val, metric)}），"
+                f"{window_label}按{DIMENSION_LABELS[dimension]}统计，{top_label} 超 7 天妥投率最高（{_format_metric(top_val, metric)}），"
                 f"较最低项 {bottom_label}（{_format_metric(bottom_val, metric)}）高出 {top_val - bottom_val:.2f} 个百分点。"
             )
         else:
             avg_val = total_val / len(values)
             insights["average"] = round(avg_val, 2)
             answer = (
-                f"近 {window_days} 天按{DIMENSION_LABELS[dimension]}统计，{top_label} 客单价最高（{_format_metric(top_val, metric)}），"
+                f"{window_label}按{DIMENSION_LABELS[dimension]}统计，{top_label} 客单价最高（{_format_metric(top_val, metric)}），"
                 f"{bottom_label} 最低（{_format_metric(bottom_val, metric)}），分组均值 {_format_metric(avg_val, metric)}。"
             )
 
@@ -388,8 +438,9 @@ def explain(state: ChatState) -> dict:
         lead = attribution_data["members"][0]
         direction = "上升" if lead["delta"] >= 0 else "下降"
         unit_suffix = "pp" if attribution_data.get("unit") == "pct" else " USD"
+        window_labels = attribution_data["window_labels"]
         answer += (
-            f" 已同步执行近 7 天对比前 7 天{attribution_data['dimension_label']}归因："
+            f" 已同步执行{window_labels['current']}对比{window_labels['previous']}{attribution_data['dimension_label']}归因："
             f"{lead['member']} 变化最大（{direction} {abs(lead['delta']):.2f}{unit_suffix}，变化贡献占比 {lead['absolute_change_contribution'] * 100:.1f}%）。"
         )
 
@@ -423,7 +474,7 @@ builder.add_node("execute", execute)
 builder.add_node("repair", repair)
 builder.add_node("interpret", explain)
 builder.add_edge(START, "parse")
-builder.add_edge("parse", "recall")
+builder.add_conditional_edges("parse", route_after_parse, {"interpret": "interpret", "recall": "recall"})
 builder.add_edge("recall", "rerank")
 builder.add_edge("rerank", "generate")
 builder.add_edge("generate", "preflight")

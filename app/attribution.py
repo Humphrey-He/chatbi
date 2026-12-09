@@ -1,16 +1,16 @@
-from datetime import timedelta
+from datetime import date, timedelta
 
 from sqlalchemy import text
 
 from app.db import engine
 from app.sql_safety import validate_sql
-from data.generate import AS_OF_DATE
+from app.time_windows import parse_time_window
 
 
 DIMENSIONS = {"site": "站点", "channel": "渠道", "sku": "SKU", "platform": "平台", "logistics_status": "物流状态"}
 
 
-def dimension_attribution(question: str, dimension: str = "site") -> dict:
+def dimension_attribution(question: str, dimension: str = "site", period: dict | None = None) -> dict:
     if dimension not in DIMENSIONS:
         raise ValueError(f"Unsupported attribution dimension: {dimension}")
     q = question.lower()
@@ -22,17 +22,22 @@ def dimension_attribution(question: str, dimension: str = "site") -> dict:
         metric = "aov"
         aggregate = "SUM(quantity * unit_price_usd - refund_amount_usd) / NULLIF(COUNT(DISTINCT order_id), 0)"
         unit = "usd"
-    else:
+    elif any(word in q for word in ["有效gmv", "gmv", "有效销售额", "销售额", "有效成交额", "成交额"]):
         metric = "effective_gmv"
         aggregate = "SUM(quantity * unit_price_usd - refund_amount_usd)"
         unit = "usd"
+    else:
+        raise ValueError("无法识别归因指标。请指定有效 GMV、平均客单价或超 7 天妥投率。")
 
     sql = f"SELECT {dimension}, {aggregate} AS value FROM orders WHERE canceled = FALSE AND is_test = FALSE AND pay_date >= :start_date AND pay_date < :end_date GROUP BY {dimension}"
     checked = validate_sql(sql, engine.dialect.name)
-    recent_start, recent_end = "近7天", "前7天"
+    period = period or parse_time_window(question)
+    recent_start = date.fromisoformat(period["window_range"][0])
+    recent_end = date.fromisoformat(period["window_range"][1])
+    window_days = period["window_days"]
     windows = {
-        "recent": (AS_OF_DATE - timedelta(days=7), AS_OF_DATE),
-        "prior": (AS_OF_DATE - timedelta(days=14), AS_OF_DATE - timedelta(days=7)),
+        "recent": (recent_start, recent_end),
+        "prior": (recent_start - timedelta(days=window_days), recent_start),
     }
     with engine.connect() as connection:
         recent_rows = connection.execute(text(checked.sql), {"start_date": windows["recent"][0].isoformat(), "end_date": windows["recent"][1].isoformat()}).mappings()
@@ -57,13 +62,20 @@ def dimension_attribution(question: str, dimension: str = "site") -> dict:
     for row in deltas:
         row["absolute_change_contribution"] = round(abs(row["delta"]) / norm, 4)
     deltas.sort(key=lambda row: (-row["absolute_change_contribution"], row["member"]))
-    evidence_sql = {"query_template": checked.sql, "current_window": [str(value) for value in windows["recent"]], "previous_window": [str(value) for value in windows["prior"]]}
+    evidence_sql = {
+        "query_template": checked.sql,
+        "current_window": [str(value) for value in windows["recent"]],
+        "previous_window": [str(value) for value in windows["prior"]],
+    }
     return {
         "metric": metric,
         "unit": unit,
         "dimension": dimension,
         "dimension_label": DIMENSIONS[dimension],
-        "window_labels": {"current": recent_start, "previous": recent_end},
+        "window_labels": {
+            "current": period["window_label"],
+            "previous": f"前{window_days}天",
+        },
         "members": deltas,
         "evidence": evidence_sql,
         "ranking": "按 |current - previous| / sum(|all member deltas|) 降序。仅展示查询差值，不把贡献排名推断为因果关系。",

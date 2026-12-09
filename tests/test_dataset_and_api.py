@@ -6,6 +6,7 @@ from app.api import app
 from app.attribution import dimension_attribution
 from app.config import settings
 from app.storage import initialize
+from app.time_windows import parse_time_window
 from data.generate import AS_OF_DATE, ORDER_COUNT, make_orders
 
 
@@ -41,6 +42,30 @@ def test_question_parser_handles_expanded_metric_and_dimension_aliases(question,
     assert parsed["dimension"] == dimension
 
 
+def test_question_parser_uses_explicit_arabic_day_count():
+    parsed = graph.parse_question({"question": "近3天各站点有效GMV"})
+
+    assert parsed["window_days"] == 3
+    assert parsed["window_range"] == ["2026-12-06", "2026-12-09"]
+
+
+@pytest.mark.parametrize("question", ["近3天各站点有效GMV", "最近3天各站点有效GMV", "过去3天各站点有效GMV", "近三天各站点有效GMV", "近3日各站点有效GMV"])
+def test_question_parser_handles_common_three_day_phrasings(question):
+    parsed = graph.parse_question({"question": question})
+    assert parsed["window_days"] == 3
+    assert parsed["window_range"] == ["2026-12-06", "2026-12-09"]
+
+
+def test_calendar_month_uses_month_start_not_rolling_days():
+    period = parse_time_window("本月各站点有效GMV")
+
+    assert period == {
+        "window_days": 8,
+        "window_range": ["2026-12-01", "2026-12-09"],
+        "window_label": "本月截至基准日",
+    }
+
+
 def test_attribution_contributions_are_ranked_and_normalized():
     result = dimension_attribution("为什么近7天妥投异常增加", "channel")
     contributions = [item["absolute_change_contribution"] for item in result["members"]]
@@ -49,6 +74,19 @@ def test_attribution_contributions_are_ranked_and_normalized():
     assert contributions == sorted(contributions, reverse=True)
     assert sum(contributions) == pytest.approx(1.0, abs=0.001)
     assert result["evidence"]["current_window"] == ["2026-12-02", "2026-12-09"]
+
+
+def test_attribution_uses_requested_three_day_period():
+    result = dimension_attribution("近3天各渠道妥投率，按渠道归因", "channel")
+
+    assert result["window_labels"] == {"current": "近3天", "previous": "前3天"}
+    assert result["evidence"]["current_window"] == ["2026-12-06", "2026-12-09"]
+    assert result["evidence"]["previous_window"] == ["2026-12-03", "2026-12-06"]
+
+
+def test_attribution_rejects_unrecognized_metrics():
+    with pytest.raises(ValueError, match="无法识别归因指标"):
+        dimension_attribution("近7天各店铺订单数", "site")
 
 
 def test_api_runs_question_without_external_model(monkeypatch):
@@ -70,6 +108,66 @@ def test_api_runs_question_without_external_model(monkeypatch):
     assert body["sql_source"] == "Deterministic API test"
     assert len(body["trace"]) >= 6
     assert body["follow_ups"]
+
+
+def test_api_uses_requested_three_day_window_in_sql_and_answer(monkeypatch):
+    monkeypatch.setattr(
+        graph,
+        "generate_sql",
+        lambda question, fallback, error="", dialect="sqlite": (fallback, "Deterministic API test"),
+    )
+    with TestClient(app) as client:
+        response = client.post("/ask", json={"question": "近3天各站点有效GMV"})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["window_days"] == 3
+    assert body["window_range"] == ["2026-12-06", "2026-12-09"]
+    assert body["window_label"] == "近3天"
+    assert "pay_date >= '2026-12-06' AND pay_date < '2026-12-09'" in body["sql"]
+    assert body["answer"].startswith("近3天（2026-12-06 至 2026-12-09）")
+    assert "近 7 天" not in body["answer"]
+
+
+def test_api_uses_calendar_month_range_in_sql_and_answer(monkeypatch):
+    monkeypatch.setattr(
+        graph,
+        "generate_sql",
+        lambda question, fallback, error="", dialect="sqlite": (fallback, "Deterministic API test"),
+    )
+    with TestClient(app) as client:
+        response = client.post("/ask", json={"question": "本月各站点有效GMV"})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["window_range"] == ["2026-12-01", "2026-12-09"]
+    assert "pay_date >= '2026-12-01' AND pay_date < '2026-12-09'" in body["sql"]
+    assert body["answer"].startswith("本月截至基准日（2026-12-01 至 2026-12-09）")
+
+
+def test_api_keeps_main_and_attribution_windows_aligned(monkeypatch):
+    monkeypatch.setattr(
+        graph,
+        "generate_sql",
+        lambda question, fallback, error="", dialect="sqlite": (fallback, "Deterministic API test"),
+    )
+    with TestClient(app) as client:
+        response = client.post("/ask", json={"question": "近3天各渠道妥投率，按渠道归因"})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["window_days"] == 3
+    assert "近3天对比前3天" in body["answer"]
+    assert body["attribution"]["evidence"]["current_window"] == ["2026-12-06", "2026-12-09"]
+    assert body["attribution"]["evidence"]["previous_window"] == ["2026-12-03", "2026-12-06"]
+
+
+def test_unsupported_metric_returns_clarification_instead_of_default_gmv():
+    with TestClient(app) as client:
+        response = client.post("/ask", json={"question": "近7天各店铺订单数"})
+
+    assert response.status_code == 422
+    assert "暂不支持订单数量指标" in response.json()["detail"]["answer"]
 
 
 def test_overview_endpoint_returns_kpis_trend_and_alerts():

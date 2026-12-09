@@ -84,6 +84,7 @@ def ask(request: AskRequest):
             "dimension": result["dimension"],
             "window_days": result.get("window_days", 7),
             "window_range": result.get("window_range", []),
+            "window_label": result.get("window_label", ""),
             "answer": result["answer"],
             "rows": result["result"],
             "sql": result["sql"],
