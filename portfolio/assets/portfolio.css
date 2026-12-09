@@ -1122,3 +1122,241 @@ details summary {
 }
 
 }
+
+@media(min-width:1100px) {
+  body {
+    font-size:16px
+  }
+  .wrap {
+    width:min(1440px,calc(100% - 80px))
+  }
+  #workflow.section {
+    padding-block:68px
+  }
+  #workflow .section-heading {
+    display:block;
+    text-align:center;
+    margin-bottom:36px
+  }
+  #workflow .section-heading>p {
+    max-width:720px;
+    margin:14px auto 0
+  }
+  #workflow .section-heading h2 {
+    font-size:clamp(36px,2.8vw,44px)
+  }
+  #workflow .section-heading>p {
+    max-width:560px;
+    font-size:17px;
+    line-height:1.8
+  }
+  #workflow .demo-layout {
+    grid-template-columns:minmax(340px,.36fr) minmax(0,1fr);
+    gap:22px
+  }
+  #workflow .question-panel,
+  #workflow .result-panel {
+    padding:28px
+  }
+  #workflow .panel-kicker {
+    font-size:13px;
+    letter-spacing:.12em
+  }
+  #workflow .question-panel h3,
+  #workflow .result-top h3 {
+    font-size:24px;
+    margin:10px 0 22px
+  }
+  #workflow .preset-list {
+    gap:11px
+  }
+  #workflow .preset {
+    padding:15px 16px
+  }
+  #workflow .preset span,
+  #workflow .preset i {
+    font-size:13px
+  }
+  #workflow .preset b {
+    font-size:16px;
+    line-height:1.6
+  }
+  #workflow .question-panel label,
+  #workflow .dimension-control {
+    font-size:14px
+  }
+  #workflow .question-panel textarea {
+    min-height:108px;
+    padding:13px;
+    font-size:15px
+  }
+  #workflow .run-button {
+    padding:14px;
+    font-size:16px
+  }
+  #workflow .privacy-note,
+  #workflow .run-state {
+    font-size:13px
+  }
+  #workflow .answer {
+    font-size:15px;
+    line-height:1.7
+  }
+  #workflow .result-top h3 {
+    margin:11px 0 7px;
+    max-width:900px;
+    font-size:clamp(25px,2.25vw,34px);
+    line-height:1.3
+  }
+  #workflow .analysis-path {
+    margin:24px 0 20px
+  }
+  #workflow .analysis-path>h4 {
+    margin:0 0 14px;
+    font-size:16px
+  }
+  #workflow .process-steps {
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:14px
+  }
+  #workflow .process-step {
+    display:flex;
+    align-items:flex-start;
+    gap:12px;
+    min-width:0
+  }
+  #workflow .process-step>i {
+    display:grid;
+    flex:0 0 30px;
+    width:30px;
+    height:30px;
+    place-items:center;
+    border-radius:50%;
+    background:var(--green);
+    color:#fff;
+    font-size:14px;
+    font-style:normal;
+    font-weight:700
+  }
+  #workflow .process-step strong {
+    display:block;
+    font-size:14px;
+    line-height:1.45
+  }
+  #workflow .process-step p {
+    margin:4px 0 0;
+    color:var(--muted);
+    font-size:12px;
+    line-height:1.5
+  }
+  #workflow .question-summary {
+    margin:0;
+    color:var(--muted);
+    font-size:14px;
+    line-height:1.6
+  }
+  #workflow .facts div {
+    padding:14px 16px
+  }
+  #workflow .facts small {
+    font-size:12px
+  }
+  #workflow .facts b {
+    font-size:15px
+  }
+  #workflow .pipeline {
+    padding-block:20px 16px
+  }
+  #workflow .pipeline span {
+    padding:7px 11px;
+    font-size:12px
+  }
+  #workflow .evidence-card {
+    padding:16px
+  }
+  #workflow .card-heading h4 {
+    font-size:15px
+  }
+  #workflow .card-heading>span,
+  #workflow .copy-button,
+  #workflow .dimension-control select {
+    font-size:13px
+  }
+  #workflow .inline-note,
+  #workflow .technical-summary p,
+  #workflow details summary,
+  #workflow .walkthrough-note {
+    font-size:13px
+  }
+  #workflow pre {
+    font-size:12px
+  }
+  #workflow .retrieval-item-top,
+  #workflow .retrieval-item p,
+  #workflow .trace-item,
+  #workflow .repair-list {
+    font-size:12px
+  }
+  #workflow .retrieval-item small,
+  #workflow .empty,
+  #workflow .trace-item small {
+    font-size:11px
+  }
+  #workflow .data-table {
+    font-size:12px
+  }
+  #workflow .trace-section h4 {
+    font-size:14px
+  }
+}
+
+@media(min-width:851px) and (max-width:1099px) {
+  #workflow .section-heading>p {
+    font-size:15px
+  }
+  #workflow .demo-layout {
+    grid-template-columns:minmax(290px,.38fr) minmax(0,1fr);
+    gap:16px
+  }
+  #workflow .preset span,
+  #workflow .preset i,
+  #workflow .question-panel label,
+  #workflow .dimension-control,
+  #workflow .run-state,
+  #workflow .inline-note {
+    font-size:11px
+  }
+  #workflow .preset b,
+  #workflow .answer {
+    font-size:14px
+  }
+  #workflow .facts small,
+  #workflow .pipeline span,
+  #workflow details summary {
+    font-size:10px
+  }
+  #workflow .facts b,
+  #workflow .card-heading h4 {
+    font-size:12px
+  }
+}
+
+@media(max-width:850px) {
+  #workflow .process-steps {
+    grid-template-columns:1fr;
+    gap:12px
+  }
+  #workflow .process-step strong {
+    font-size:13px
+  }
+  #workflow .process-step p {
+    font-size:11px
+  }
+  #workflow .result-top h3 {
+    line-height:1.35
+  }
+  #workflow .question-summary {
+    font-size:12px
+  }
+}

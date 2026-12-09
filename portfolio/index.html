@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#f3f2ed">
   <meta name="description" content="跨境电商 ChatBI 项目展示与可交互链路讲解。">
   <title>跨境电商 ChatBI · 项目展示</title>
-  <link rel="stylesheet" href="/chatbi/assets/portfolio.css">
-  <script src="/chatbi/assets/portfolio.js" defer></script>
+  <link rel="stylesheet" href="/chatbi/assets/portfolio.css?v=20261209-5">
+  <script src="/chatbi/assets/portfolio.js?v=20261209-5" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -36,13 +36,13 @@
     <section class="strip"><div class="wrap strip-inner"><div><strong>以前</strong><span>提需求、等人取数</span></div><b aria-hidden="true">→</b><div><strong>现在</strong><span>自己提问、即时查看</span></div><b aria-hidden="true">→</b><div><strong>更放心</strong><span>每个结论都能查看数据依据</span></div></div></section>
 
     <section class="section wrap" id="workflow">
-      <div class="section-heading"><div><p class="eyebrow">2 分钟了解项目</p><h2>点一下，看看问题怎么变成答案</h2></div><p>我们用一组模拟订单演示运营人员如何发现物流异常，再按渠道查看变化和对应数据。点左侧第一张卡片即可开始。</p></div>
+      <div class="section-heading"><div><p class="eyebrow">交互分析 · 经营问数</p><h2>点一下，看看问题怎么变成答案</h2></div><p>选择一个经营问题，查看分析结论、指标范围与维度变化。结果数据来自预置的合成订单集，不包含生产业务记录。</p></div>
       <div class="demo-layout">
         <aside class="question-panel">
-          <span class="panel-kicker">第一步 · 选择经营问题</span>
+          <span class="panel-kicker">第一步 · 选择分析问题</span>
           <h3>你想了解什么？</h3>
           <div class="preset-list">
-            <button class="preset active" type="button" data-question="为什么近7天妥投异常增加，按渠道归因"><span>物流表现 · 推荐体验</span><b>最近一周，哪些物流渠道送达变慢了？</b><i>点击查看真实查询结果 ↗</i></button>
+            <button class="preset active" type="button" data-question="为什么近7天妥投异常增加，按渠道归因"><span>物流表现 · 推荐问题</span><b>最近一周，哪些物流渠道送达变慢了？</b><i>查看分析结果 ↗</i></button>
             <button class="preset" type="button" data-question="近7天各站点有效GMV"><span>经营表现</span><b>近7天各站点有效 GMV 是多少？</b></button>
             <button class="preset" type="button" data-question="按站点统计近7天平均订单金额"><span>客单变化</span><b>按站点统计近7天平均订单金额</b></button>
           </div>
@@ -51,21 +51,20 @@
             <textarea id="question-input" minlength="4" maxlength="500" rows="3" placeholder="例如：近14天每日有效 GMV 走势"></textarea>
             <button class="button primary run-button" id="run-button" type="submit">查看分析结果 <span>↗</span></button>
           </form>
-          <p class="privacy-note"><span>●</span> 展示数据为模拟订单，不含真实客户信息。</p>
+          <p class="privacy-note"><span>●</span> 预置合成订单数据 · 不含生产业务记录</p>
         </aside>
 
         <div class="result-panel" aria-live="polite">
-          <div class="result-top"><div><span class="panel-kicker">第二步 · 查看分析</span><h3 id="result-title">分析结果会显示在这里</h3></div><span class="run-state" id="run-state"><i></i><span>等待开始</span></span></div>
-          <p class="answer" id="answer">点击左侧推荐问题，查看哪些渠道的物流表现变化最大。</p>
+          <div class="result-top"><div><span class="panel-kicker">第二步 · 查看分析结果</span><h3 id="result-title">选择左侧问题，查看分析结论</h3><p class="question-summary" id="answer">分析结论将同时呈现数据范围与核验依据。</p></div><span class="run-state" id="run-state"><i></i><span>等待开始</span></span></div>
+          <section class="analysis-path" aria-label="分析路径"><h4>分析路径</h4><div class="process-steps"><div class="process-step"><i>1</i><div><strong>识别指标与时间范围</strong><p>匹配问题口径与统计区间</p></div></div><div class="process-step"><i>2</i><div><strong>查询数据并完成校验</strong><p>执行只读查询，检查数据依据</p></div></div><div class="process-step"><i>3</i><div><strong>汇总结论与维度变化</strong><p>查看分组结果，继续下钻核对</p></div></div></div></section>
           <div class="facts" id="facts"><div><small>分析内容</small><b>等待提问</b></div><div><small>数据范围</small><b>等待提问</b></div><div><small>数据依据</small><b>等待提问</b></div></div>
-          <div class="pipeline" id="pipeline" aria-label="分析步骤"><span>理解问题</span><i></i><span>匹配业务口径</span><i></i><span>检查查询</span><i></i><span>读取数据</span><i></i><span>整理答案</span></div>
           <div class="evidence-grid">
-            <section class="evidence-card full"><div class="card-heading"><h4>哪些渠道变化最大？</h4><label class="dimension-control">查看维度 <select id="dimension-select"><option value="site">站点</option><option value="channel">渠道</option><option value="sku">商品 SKU</option><option value="platform">销售平台</option><option value="logistics_status">物流状态</option></select></label></div><div id="attribution-output" class="table-wrap empty">完成提问后显示近期与前期的数据变化。</div><p id="ranking-note" class="inline-note"></p></section>
+            <section class="evidence-card full"><div class="card-heading"><h4>维度变化对比</h4><label class="dimension-control">查看维度 <select id="dimension-select"><option value="site">站点</option><option value="channel">渠道</option><option value="sku">商品 SKU</option><option value="platform">销售平台</option><option value="logistics_status">物流状态</option></select></label></div><div id="attribution-output" class="table-wrap empty">完成查询后查看近期与前期的数据变化。</div><p id="ranking-note" class="inline-note"></p></section>
             <details class="evidence-card full technical-details"><summary>技术核验 · 查看 SQL、安全检查与相关业务资料</summary><div class="technical-grid"><section><div class="card-heading"><h4>本次查询语句</h4><button type="button" class="copy-button" id="copy-sql" disabled>复制 SQL</button></div><pre><code id="sql-output">运行问题后显示</code></pre><p id="safety-output" class="inline-note">运行问题后显示安全检查结果。</p></section><section><div class="card-heading"><h4>使用的业务资料</h4><span id="retrieval-count">0 条</span></div><div id="retrieval-output" class="compact-list empty">等待查询</div></section><section><div class="card-heading"><h4>原始查询结果</h4><span id="row-count">0 行</span></div><div id="rows-output" class="table-wrap empty">等待查询</div></section></div><div class="trace-section"><h4>执行步骤与自动修正记录</h4><div id="trace-output" class="trace-list empty">等待查询</div><div id="repair-output" class="repair-list"></div></div></details>
           </div>
         </div>
       </div>
-      <p class="walkthrough-note">演示方式：点击推荐问题，先看系统总结，再切换“查看维度”。想看实现细节时，可以展开“技术核验”。</p>
+      <p class="walkthrough-note">从左侧问题开始，先阅读结论与数据范围，再切换维度查看变化；SQL、安全检查和执行依据可在技术核验中展开。</p>
     </section>
 
     <section class="section alt-section" id="design">
@@ -79,16 +78,16 @@
     </section>
 
     <section class="section wrap" id="evidence">
-      <div class="section-heading"><div><p class="eyebrow">项目结果</p><h2>哪些结果已经验证？</h2></div><p>项目经历描述的是我参与的原项目工作。本页互动部分运行于脱敏的本地环境，评测结果只代表这组模拟问题和数据。</p></div>
+      <div class="section-heading"><div><p class="eyebrow">项目结果</p><h2>哪些结果已经验证？</h2></div><p>项目经历描述我在企业级项目中的工作。本页交互使用离线合成数据，评测结果仅适用于固定问题集与对应数据。</p></div>
       <div class="verification-grid">
-        <article class="score-card"><span class="panel-kicker">本地模拟题检查 · 2026 年 12 月 9 日</span><div class="score"><strong>12</strong><i>/</i><strong>12</strong><span>题通过核对</span></div><p>对每道问题逐项核对指标、分组维度、查询是否成功及结果是否匹配预期。</p><div class="score-tags"><span>3,600 条模拟订单</span><span>未调用大模型</span><span>固定时间范围</span></div><a href="https://github.com/Humphrey-He/chatbi" target="_blank" rel="noreferrer">查看项目代码 ↗</a></article>
-        <div class="boundary-list"><article><span class="status-dot implemented"></span><div><h3>这次可以现场看到</h3><p>直接用中文提问，查看销售和物流表现，比较不同站点、渠道与商品，并追溯结论对应的数据区间。</p></div></article><article><span class="status-dot optional"></span><div><h3>互动页使用模拟数据</h3><p>页面为原项目的脱敏讲解版本，不连接公司业务数据，也不执行业务写入。</p></div></article><article><span class="status-dot boundary"></span><div><h3>生产效果需看原项目记录</h3><p>本地演示不能单独证明正式业务准确率、节省时间或线上运行规模，项目经历数字应结合原始评测和业务记录说明。</p></div></article><details class="technical-summary"><summary>技术面试官查看实现范围</summary><p>当前代码包括 FastAPI 与 LangGraph、本地 Schema/指标/Few-shot 关键词召回、sqlglot SQL 检查、EXPLAIN、限次修复和维度变化归因。可配置 LLM 与 PostgreSQL。MySQL、Elasticsearch、Milvus、BGE-M3、生产租户权限和 ReAct 工具循环未由当前 Demo 验证。</p></details></div>
+        <article class="score-card"><span class="panel-kicker">离线问题集核验 · 2026 年 12 月 9 日</span><div class="score"><strong>12</strong><i>/</i><strong>12</strong><span>题通过核对</span></div><p>逐题核对指标、分组维度、查询执行状态与预期排序结果。</p><div class="score-tags"><span>3,600 条合成订单</span><span>未调用大模型</span><span>固定时间范围</span></div><a href="https://github.com/Humphrey-He/chatbi" target="_blank" rel="noreferrer">查看技术实现 ↗</a></article>
+        <div class="boundary-list"><article><span class="status-dot implemented"></span><div><h3>交互体验范围</h3><p>使用中文问题查询销售与物流指标，比较站点、渠道和商品，并查看对应数据区间与执行依据。</p></div></article><article><span class="status-dot optional"></span><div><h3>数据与运行边界</h3><p>交互使用预置合成数据，不连接公司业务系统，也不执行业务写入。</p></div></article><article><span class="status-dot boundary"></span><div><h3>线上效果核验</h3><p>准确率、取数时长与业务收益需依据原项目评测和业务记录确认。</p></div></article><details class="technical-summary"><summary>查看实现范围</summary><p>交互链路包含 FastAPI、LangGraph、本地 Schema/指标/Few-shot 关键词召回、sqlglot SQL 检查、EXPLAIN、限次修复和维度归因。当前部署使用确定性解析与 SQL 模板，未连接大模型服务。MySQL、Elasticsearch、Milvus、BGE-M3、生产租户权限和 ReAct 工具循环未在当前交互环境验证。</p></details></div>
       </div>
-      <p class="metric-boundary"><strong>关于项目经历中的指标</strong> “约 68% 提升至 90%+”和“天级压缩至秒级”来自原项目简历描述，目前没有在本地模拟评测中复现，因此不作为本页的测试结论。</p>
+      <p class="metric-boundary"><strong>关于项目经历中的指标</strong> “约 68% 提升至 90%+”和“天级压缩至秒级”来自原项目经历材料，当前固定离线评测未覆盖这些指标，具体结果应以原始评测记录为准。</p>
     </section>
 
     <section class="footer-cta"><div class="wrap footer-inner"><div><p class="eyebrow">NEXT · EXPLORE THE WORKBENCH</p><h2>继续用合成问题实测</h2><p>可在上方互动区查看查询结果、执行轨迹与归因证据。</p></div><a class="button light" href="#workflow">开始问数 <span>↗</span></a></div></section>
   </main>
-  <footer class="wrap footer"><span>ChatBI · 跨境电商智能问数与异常归因</span><span>本地脱敏展示 · 仅使用合成数据</span></footer>
+  <footer class="wrap footer"><span>ChatBI · 跨境电商智能问数与异常归因</span><span>项目交互展示 · 使用合成数据</span></footer>
 </body>
 </html>

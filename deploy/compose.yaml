@@ -11,6 +11,7 @@ services:
       - "127.0.0.1:18086:8000"
     volumes:
       - ./runtime:/app/instance
+      - ../portfolio:/app/portfolio:ro
     environment:
       DATABASE_URL: sqlite:////app/instance/chatbi_demo.sqlite3
       ALLOW_SYNTHETIC_SEED: "true"

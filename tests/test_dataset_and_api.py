@@ -62,7 +62,7 @@ def test_calendar_month_uses_month_start_not_rolling_days():
     assert period == {
         "window_days": 8,
         "window_range": ["2026-12-01", "2026-12-09"],
-        "window_label": "本月截至基准日",
+        "window_label": "本月",
     }
 
 
@@ -122,10 +122,10 @@ def test_api_uses_requested_three_day_window_in_sql_and_answer(monkeypatch):
     assert response.status_code == 200
     body = response.json()
     assert body["window_days"] == 3
-    assert body["window_range"] == ["2026-12-06", "2026-12-09"]
+    assert body["window_range"] == ["2026-12-06", "2026-12-08"]
     assert body["window_label"] == "近3天"
     assert "pay_date >= '2026-12-06' AND pay_date < '2026-12-09'" in body["sql"]
-    assert body["answer"].startswith("近3天（2026-12-06 至 2026-12-09）")
+    assert body["answer"].startswith("近3天（2026-12-06 至 2026-12-08）")
     assert "近 7 天" not in body["answer"]
 
 
@@ -140,9 +140,9 @@ def test_api_uses_calendar_month_range_in_sql_and_answer(monkeypatch):
 
     assert response.status_code == 200
     body = response.json()
-    assert body["window_range"] == ["2026-12-01", "2026-12-09"]
+    assert body["window_range"] == ["2026-12-01", "2026-12-08"]
     assert "pay_date >= '2026-12-01' AND pay_date < '2026-12-09'" in body["sql"]
-    assert body["answer"].startswith("本月截至基准日（2026-12-01 至 2026-12-09）")
+    assert body["answer"].startswith("本月（2026-12-01 至 2026-12-08）")
 
 
 def test_api_keeps_main_and_attribution_windows_aligned(monkeypatch):
@@ -212,8 +212,8 @@ def test_chatbi_subpath_serves_portfolio_assets_and_question_api(monkeypatch):
         )
 
     assert page.status_code == 200
-    assert 'href="/chatbi/assets/portfolio.css"' in page.text
-    assert 'src="/chatbi/assets/portfolio.js"' in page.text
+    assert 'href="/chatbi/assets/portfolio.css' in page.text
+    assert 'src="/chatbi/assets/portfolio.js' in page.text
     assert stylesheet.status_code == 200
     assert script.status_code == 200
     assert "${apiBase}/ask" in script.text

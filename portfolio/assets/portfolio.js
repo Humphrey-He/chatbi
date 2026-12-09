@@ -66,8 +66,8 @@ function renderAttribution(data) {
 }
 
 function renderResult(data, question) {
-  byId('result-title').textContent = question;
-  byId('answer').textContent = data.answer || '查询完成。';
+  byId('result-title').textContent = data.answer || '查询已完成';
+  byId('answer').textContent = `本次问题：${question}`;
   const range = data.window_range?.length === 2 ? `${data.window_range[0]} 至 ${data.window_range[1]}` : `最近 ${data.window_days || 7} 天`;
   byId('facts').innerHTML = `<div><small>分析内容</small><b>${escapeHtml(label(data.metric))} · ${escapeHtml(label(data.dimension))}</b></div><div><small>数据范围</small><b>${escapeHtml(range)}</b></div><div><small>数据依据</small><b>${(data.rows || []).length} 个结果 · 可展开核对</b></div>`;
   latestSql = data.sql || '';
@@ -112,8 +112,8 @@ async function runQuestion(question) {
   runButton.disabled = true;
   runButton.innerHTML = '查询中…';
   setStatus('执行中');
-  byId('result-title').textContent = trimmed;
-  byId('answer').textContent = '正在理解问题、匹配指标定义并核对模拟数据…';
+  byId('result-title').textContent = '正在分析问题…';
+  byId('answer').textContent = `本次问题：${trimmed}`;
   try {
     const response = await fetch(`${apiBase}/ask`, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:trimmed})});
     const data = await response.json();
@@ -126,7 +126,8 @@ async function runQuestion(question) {
     if (!data.attribution) await loadAttribution();
   } catch (error) {
     setStatus('查询失败', 'error');
-    byId('answer').textContent = `本地 API 返回错误：${error.message}`;
+    byId('result-title').textContent = '本次分析未能完成';
+    byId('answer').textContent = error.message;
   } finally {
     runButton.disabled = false;
     runButton.innerHTML = '查看分析结果 <span>↗</span>';

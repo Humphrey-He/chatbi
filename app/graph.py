@@ -1,4 +1,5 @@
 import time
+from datetime import date, timedelta
 from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
@@ -340,7 +341,11 @@ def explain(state: ChatState) -> dict:
     metric = state["metric"]
     dimension = state["dimension"]
     window_days = state.get("window_days", 7)
-    window_range = state.get("window_range", [])
+    query_window_range = state.get("window_range", [])
+    window_range = query_window_range
+    if len(query_window_range) == 2:
+        last_included_day = date.fromisoformat(query_window_range[1]) - timedelta(days=1)
+        window_range = [query_window_range[0], last_included_day.isoformat()]
     window_label = state.get("window_label", f"近{window_days}天")
     window_text = f"{window_range[0]} 至 {window_range[1]}" if len(window_range) == 2 else window_label
 
@@ -359,7 +364,7 @@ def explain(state: ChatState) -> dict:
         try:
             attribution_data = dimension_attribution(state["question"], attr_dim, {
                 "window_days": window_days,
-                "window_range": window_range,
+                "window_range": query_window_range,
                 "window_label": window_label,
             })
         except Exception:
@@ -449,6 +454,7 @@ def explain(state: ChatState) -> dict:
     return {
         "answer": answer,
         "status": "ok",
+        "window_range": window_range,
         "attribution": attribution_data,
         "insights": insights,
         "follow_ups": follow_ups,

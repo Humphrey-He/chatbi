@@ -36,7 +36,7 @@ def parse_time_window(question: str, as_of_date: date = AS_OF_DATE) -> dict:
         return {
             "window_days": (end - start).days,
             "window_range": [start.isoformat(), end.isoformat()],
-            "window_label": "本月截至基准日",
+            "window_label": "本月",
         }
 
     day_match = re.search(r"(?:最近|近|过去(?:的)?)\s*(\d+|[零一二两三四五六七八九十百]+)\s*(?:天|日)", q)
